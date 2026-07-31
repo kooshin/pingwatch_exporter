@@ -1,0 +1,3 @@
+enabled,hostname,target,site,role
+true,router-example-01,192.0.2.1,tokyo,core
+false,router-example-02,192.0.2.2,tokyo,core

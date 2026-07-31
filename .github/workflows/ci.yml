@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: test -z "$(gofmt -l cmd internal)"
+      - run: go test ./...
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: go build -trimpath ./cmd/pingwatch_exporter
+      - run: go run ./cmd/pingwatch_exporter --config.file=examples/pingwatch.yaml --config.check --config.output=json
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: pingwatch_exporter:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PINGWATCH_TARGETS_DIR: ./examples/docker/targets-ci
+    steps:
+      - uses: actions/checkout@v6
+      - run: ./scripts/compose-smoke.sh
+      - if: always()
+        run: docker compose down --volumes

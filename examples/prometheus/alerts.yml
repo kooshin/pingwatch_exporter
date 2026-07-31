@@ -1,0 +1,73 @@
+groups:
+  - name: pingwatch-exporter
+    rules:
+      - alert: PingWatchExporterNotReady
+        expr: pingwatch_ready != 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: PingWatch exporter is not ready
+
+      - alert: PingWatchPublishedWindowStale
+        expr: absent(pingwatch_window_start_seconds) or (time() - pingwatch_window_start_seconds > 180)
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: PingWatch minute aggregation is stale
+
+      - alert: PingWatchFatalOverload
+        expr: increase(pingwatch_fatal_overloads_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: PingWatch stopped fail-closed after internal overload
+
+      - alert: PingWatchSocketDown
+        expr: pingwatch_socket_up == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: A required PingWatch ICMP socket is down
+
+      - alert: PingWatchReloadFailing
+        expr: pingwatch_config_consecutive_reload_failures > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: PingWatch configuration reloads are failing
+
+      - alert: PingWatchDNSUnresolved
+        expr: pingwatch_unresolved > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: PingWatch has unresolved FQDN targets
+
+      - alert: PingWatchExporterMissingProbes
+        expr: sum by (group) (pingwatch_probes{result="missing"}) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: PingWatch has exporter-side missing observations
+
+  # These network-impact thresholds are intentionally examples. Tune the
+  # percentage and duration for each site's endpoint count and routing design.
+  - name: pingwatch-network
+    rules:
+      - alert: PingWatchEndpointPacketLoss
+        expr: pingwatch_loss_ratio > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: An endpoint has packet loss in completed UTC minutes
+
+      - alert: PingWatchGroupPacketLoss
+        expr: |
+          (
+            count by (group) (pingwatch_loss_ratio > 0)
+            /
+            count by (group) (pingwatch_loss_ratio)
+          ) > 0.20
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: More than 20% of a PingWatch group has simultaneous loss

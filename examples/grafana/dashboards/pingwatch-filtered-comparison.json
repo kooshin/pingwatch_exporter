@@ -1,0 +1,270 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "arrow-left",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "全体監視へ戻る",
+      "type": "link",
+      "url": "/d/pingwatch-overview/pingwatch-overview"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "選択したエンドポイントごとの固定UTC 1分ウィンドウのパケット損失率と、条件内のtimeout合計をsuccess・timeout合計で割った集約損失率です。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "none",
+            "hideFrom": {"legend": false, "tooltip": false, "viz": false},
+            "insertNulls": false,
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {"type": "linear"},
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {"group": "A", "mode": "none"},
+            "thresholdsStyle": {"mode": "line"}
+          },
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green"},
+              {"color": "yellow", "value": 0.01},
+              {"color": "red", "value": 0.05}
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "条件内加重平均"},
+            "properties": [
+              {"id": "color", "value": {"fixedColor": "dark-blue", "mode": "fixed"}},
+              {"id": "custom.lineWidth", "value": 4},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.showPoints", "value": "never"}
+            ]
+          }
+        ]
+      },
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": ["max", "mean", "lastNotNull"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "pingwatch_loss_ratio{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\"}",
+          "instant": false,
+          "legendFormat": "{{group}} / {{hostname}} / {{address}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "editorMode": "code",
+          "expr": "sum(pingwatch_probes{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\",result=\"timeout\"}) / sum(pingwatch_probes{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\",result=~\"success|timeout\"})",
+          "instant": false,
+          "legendFormat": "条件内加重平均",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "パケット損失率",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "選択したエンドポイントごとの成功プローブ平均RTTと、成功プローブ数で重み付けした条件内平均RTTです。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "none",
+            "hideFrom": {"legend": false, "tooltip": false, "viz": false},
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {"type": "linear"},
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {"group": "A", "mode": "none"},
+            "thresholdsStyle": {"mode": "off"}
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "条件内加重平均"},
+            "properties": [
+              {"id": "color", "value": {"fixedColor": "dark-blue", "mode": "fixed"}},
+              {"id": "custom.lineWidth", "value": 4},
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.showPoints", "value": "never"}
+            ]
+          }
+        ]
+      },
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 12},
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": ["max", "mean", "lastNotNull"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "pingwatch_rtt_avg_seconds{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\"}",
+          "instant": false,
+          "legendFormat": "{{group}} / {{hostname}} / {{address}}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "editorMode": "code",
+          "expr": "sum(pingwatch_rtt_avg_seconds{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\"} * ignoring(result) pingwatch_probes{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\",result=\"success\"}) / sum(pingwatch_probes{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\",family=~\"$family\",result=\"success\"})",
+          "instant": false,
+          "legendFormat": "条件内加重平均",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "平均RTT",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": ["pingwatch", "icmp", "comparison"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized, group)",
+        "allValue": ".*",
+        "includeAll": true,
+        "label": "グループ",
+        "multi": true,
+        "name": "group",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized, group)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=~\"$group\"}, hostname)",
+        "allValue": ".*",
+        "includeAll": true,
+        "label": "ホスト名",
+        "multi": true,
+        "name": "hostname",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=~\"$group\"}, hostname)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\"}, target)",
+        "allValue": ".*",
+        "includeAll": true,
+        "label": "ターゲット",
+        "multi": true,
+        "name": "target",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\"}, target)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\"}, address)",
+        "allValue": ".*",
+        "includeAll": true,
+        "label": "アドレス",
+        "multi": true,
+        "name": "address",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\"}, address)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\"}, family)",
+        "allValue": ".*",
+        "includeAll": true,
+        "label": "ファミリー",
+        "multi": true,
+        "name": "family",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=~\"$group\",hostname=~\"$hostname\",target=~\"$target\",address=~\"$address\"}, family)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "PingWatch 条件別比較",
+  "uid": "pingwatch-filtered-comparison",
+  "version": 1
+}

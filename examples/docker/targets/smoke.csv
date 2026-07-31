@@ -1,0 +1,5 @@
+enabled,hostname,target,site
+true,cloudflare-dns,1.1.1.1,internet
+true,google-dns,8.8.8.8,internet
+true,yahoo.co.jp,yahoo.co.jp,website
+true,google.co.jp,google.co.jp,website
