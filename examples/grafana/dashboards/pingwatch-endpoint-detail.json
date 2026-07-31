@@ -1,0 +1,261 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "arrow-left",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "全体監視へ戻る",
+      "type": "link",
+      "url": "/d/pingwatch-overview/pingwatch-overview"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "有効なsuccessまたはtimeoutを一度でも完了すると「初期化済み」になります。",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{"options": {"0": {"color": "yellow", "text": "未初期化"}, "1": {"color": "green", "text": "初期化済み"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "yellow"}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+      "id": 1,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "初期化状態",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "最後の有効なプローブ結果です。missingはこの状態を変更しません。",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{"options": {"0": {"color": "red", "text": "Down"}, "1": {"color": "green", "text": "Up"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red"}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+      "id": 2,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_target_up{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "現在状態",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に確定したUTC 1分間のパケット損失率です。",
+      "fieldConfig": {
+        "defaults": {
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit",
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "yellow", "value": 0.01}, {"color": "red", "value": 0.05}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+      "id": 3,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_loss_ratio{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "直近1分の損失率",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に確定したUTC 1分間の成功プローブ平均RTTです。",
+      "fieldConfig": {"defaults": {"min": 0, "unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green"}]}}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+      "id": 4,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_rtt_avg_seconds{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "直近1分の平均RTT",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に確定したUTC 1分間のネットワークtimeout数です。",
+      "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+      "id": 5,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_probes{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote},result=\"timeout\"}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "直近1分のtimeout",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に確定したUTC 1分間のExporter側観測欠落数です。",
+      "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+      "id": 6,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_probes{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote},result=\"missing\"}", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "直近1分のmissing",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "固定UTC 1分ウィンドウごとのパケット損失率です。",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "stepAfter", "lineWidth": 2, "pointSize": 4, "scaleDistribution": {"type": "linear"}, "showPoints": "auto", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "line"}}, "max": 1, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "yellow", "value": 0.01}, {"color": "red", "value": 0.05}]}, "unit": "percentunit"},
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 4},
+      "id": 7,
+      "options": {"legend": {"calcs": ["max", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "single", "sort": "none"}},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_loss_ratio{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": false, "legendFormat": "{{hostname}} {{address}}", "range": true, "refId": "A"}],
+      "title": "パケット損失率",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "固定UTC 1分ウィンドウごとの成功プローブ平均RTTです。",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 2, "pointSize": 4, "scaleDistribution": {"type": "linear"}, "showPoints": "auto", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "min": 0, "unit": "s"},
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+      "id": 8,
+      "options": {"legend": {"calcs": ["max", "mean", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "single", "sort": "none"}},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_rtt_avg_seconds{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": false, "legendFormat": "{{hostname}} {{address}}", "range": true, "refId": "A"}],
+      "title": "平均RTT",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "固定UTC 1分ウィンドウのsuccess、timeout、missing件数です。",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "bars", "fillOpacity": 70, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 3, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}, "thresholdsStyle": {"mode": "off"}}, "decimals": 0, "min": 0},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "success"}, "properties": [{"id": "color", "value": {"fixedColor": "green", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "timeout"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "missing"}, "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
+      "id": 9,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_probes{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": false, "legendFormat": "{{result}}", "range": true, "refId": "A"}],
+      "title": "プローブ結果",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "スクレイプ時点の最後の有効なプローブ状態です。missingは状態を変更しません。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "custom": {"fillOpacity": 80, "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineWidth": 0, "spanNulls": false},
+          "mappings": [{"options": {"0": {"color": "red", "text": "Down"}, "1": {"color": "green", "text": "Up"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red"}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28},
+      "id": 10,
+      "options": {"alignValue": "left", "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false}, "mergeValues": true, "rowHeight": 0.9, "showValue": "auto", "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_target_up{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote},family=${family:doublequote}}", "instant": false, "legendFormat": "{{hostname}} {{address}}", "range": true, "refId": "A"}],
+      "title": "Up / Down履歴",
+      "type": "state-timeline"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": ["pingwatch", "icmp", "detail"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized, group)",
+        "includeAll": false,
+        "label": "グループ",
+        "multi": false,
+        "name": "group",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized, group)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=${group:doublequote}}, hostname)",
+        "includeAll": false,
+        "label": "ホスト名",
+        "multi": false,
+        "name": "hostname",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=${group:doublequote}}, hostname)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote}}, target)",
+        "includeAll": false,
+        "label": "ターゲット",
+        "multi": false,
+        "name": "target",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote}}, target)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote}}, address)",
+        "includeAll": false,
+        "label": "アドレス",
+        "multi": false,
+        "name": "address",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote}}, address)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote}}, family)",
+        "includeAll": false,
+        "label": "ファミリー",
+        "multi": false,
+        "name": "family",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=${group:doublequote},hostname=${hostname:doublequote},target=${target:doublequote},address=${address:doublequote}}, family)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "PingWatch エンドポイント詳細",
+  "uid": "pingwatch-endpoint-detail",
+  "version": 2
+}

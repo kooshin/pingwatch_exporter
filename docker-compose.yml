@@ -1,0 +1,51 @@
+services:
+  pingwatch_exporter:
+    build:
+      context: .
+    image: pingwatch_exporter:dev
+    command:
+      - --config.file=/etc/pingwatch_exporter/config.yml
+      - --log.format=json
+    cap_add:
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./examples/docker/pingwatch.yaml:/etc/pingwatch_exporter/config.yml:ro
+      - ${PINGWATCH_TARGETS_DIR:-./examples/docker/targets}:/etc/pingwatch_exporter/targets:ro
+    ports:
+      - "9427:9427"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.13.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./examples/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./examples/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - pingwatch_exporter
+
+  grafana:
+    image: grafana/grafana:13.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./examples/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./examples/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:

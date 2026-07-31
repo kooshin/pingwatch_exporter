@@ -1,0 +1,268 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "エンドポイント詳細",
+      "type": "link",
+      "url": "/d/pingwatch-endpoint-detail/pingwatch-endpoint-detail"
+    },
+    {
+      "asDropdown": false,
+      "icon": "gf-dashboard",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "条件別比較",
+      "type": "link",
+      "url": "/d/pingwatch-filtered-comparison/pingwatch-filtered-comparison"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "スケジューラが稼働し、必要なICMPソケットが正常な場合は「正常」です。",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {"options": {"0": {"color": "red", "text": "異常"}, "1": {"color": "green", "text": "正常"}}, "type": "value"}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red"}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+      "id": 1,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "pingwatch_ready", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "Exporter稼働状態",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に公開されたUTC 1分ウィンドウからの経過時間です。180秒を超えると異常です。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "yellow", "value": 120}, {"color": "red", "value": 180}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+      "id": 2,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "time() - pingwatch_window_start_seconds", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "公開ウィンドウ経過時間",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "現在スケジュールされている具体的なIPエンドポイント数です。",
+      "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green"}]}}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+      "id": 3,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "sum(pingwatch_endpoints{group=~\"$group\",family=~\"$family\"}) or vector(0)", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "監視中エンドポイント",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "初期化済みで、最後の有効な結果がtimeoutだったエンドポイント数です。",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+      "id": 4,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "count((pingwatch_target_up{group=~\"$group\",family=~\"$family\"} == 0) and on(group,hostname,target,address,family) (pingwatch_initialized{group=~\"$group\",family=~\"$family\"} == 1)) or vector(0)", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "現在Down",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "利用可能な非staleアドレスを持たないFQDNターゲット数です。",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+      "id": 5,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "sum(pingwatch_unresolved{group=~\"$group\"}) or vector(0)", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "名前解決失敗",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "直近に確定したUTC 1分間で、Exporter側の問題により観測できなかったプローブ数です。",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+      "id": 6,
+      "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+      "targets": [{"editorMode": "code", "expr": "sum(pingwatch_probes{group=~\"$group\",family=~\"$family\",result=\"missing\"}) or vector(0)", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "直近1分のmissing",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "グループ・アドレスファミリー別の現在の監視エンドポイント数です。",
+      "fieldConfig": {"defaults": {"decimals": 0, "custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}}, "overrides": []},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 4},
+      "id": 7,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "enablePagination": true, "fields": "", "reducer": ["sum"]}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "件数"}]},
+      "targets": [{"editorMode": "code", "expr": "sum by (group, family) (pingwatch_endpoints{group=~\"$group\",family=~\"$family\"})", "format": "table", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "グループ別エンドポイント数",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"group": 0, "family": 1, "Value": 2}, "renameByName": {"Value": "件数", "family": "ファミリー", "group": "グループ"}}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "初期化済みで現在Downのエンドポイントをグループ別に集計します。",
+      "fieldConfig": {"defaults": {"decimals": 0, "custom": {"align": "auto", "cellOptions": {"type": "color-background"}, "inspect": false}, "thresholds": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
+      "id": 8,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "enablePagination": true, "fields": "", "reducer": ["sum"]}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Down件数"}]},
+      "targets": [{"editorMode": "code", "expr": "count by (group) ((pingwatch_target_up{group=~\"$group\",family=~\"$family\"} == 0) and on(group,hostname,target,address,family) (pingwatch_initialized{group=~\"$group\",family=~\"$family\"} == 1))", "format": "table", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "グループ別Down件数",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"group": 0, "Value": 1}, "renameByName": {"Value": "Down件数", "group": "グループ"}}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "各UTC 1分間にパケット損失が1回以上発生したエンドポイント数をグループ単位で表示します。",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 1, "pointSize": 3, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "decimals": 0, "min": 0},
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
+      "id": 9,
+      "options": {"legend": {"calcs": ["max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "count by (group) (pingwatch_loss_ratio{group=~\"$group\",family=~\"$family\"} > 0)", "instant": false, "legendFormat": "{{group}}", "range": true, "refId": "A"}],
+      "title": "損失発生エンドポイント数",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "選択期間中の最大パケット損失率が高い順に100件まで表示します。ホスト名をクリックすると詳細画面へ移動します。",
+      "fieldConfig": {
+        "defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Value"}, "properties": [{"id": "unit", "value": "percentunit"}, {"id": "custom.cellOptions", "value": {"mode": "gradient", "type": "color-background"}}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "yellow", "value": 0.01}, {"color": "red", "value": 0.05}]}}]},
+          {"matcher": {"id": "byName", "options": "hostname"}, "properties": [{"id": "links", "value": [{"targetBlank": false, "title": "エンドポイント詳細を開く", "url": "/d/pingwatch-endpoint-detail/pingwatch-endpoint-detail?var-group=${__data.fields.group}&var-hostname=${__data.fields.hostname}&var-target=${__data.fields.target}&var-address=${__data.fields.address}&var-family=${__data.fields.family}&from=${__from}&to=${__to}"}]}]}
+        ]
+      },
+      "gridPos": {"h": 11, "w": 24, "x": 0, "y": 28},
+      "id": 10,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "enablePagination": true, "fields": "", "reducer": ["sum"]}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+      "targets": [{"editorMode": "code", "expr": "topk(100, max_over_time(pingwatch_loss_ratio{group=~\"$group\",family=~\"$family\"}[$__range]))", "format": "table", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "損失率 上位100件",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"group": 0, "hostname": 1, "target": 2, "address": 3, "family": 4, "Value": 5}, "renameByName": {}}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "選択期間中のExporter側観測欠落が多い順に100件まで表示します。ホスト名をクリックすると詳細画面へ移動します。",
+      "fieldConfig": {
+        "defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Value"}, "properties": [{"id": "decimals", "value": 0}, {"id": "custom.cellOptions", "value": {"mode": "gradient", "type": "color-background"}}, {"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green"}, {"color": "red", "value": 1}]}}]},
+          {"matcher": {"id": "byName", "options": "hostname"}, "properties": [{"id": "links", "value": [{"targetBlank": false, "title": "エンドポイント詳細を開く", "url": "/d/pingwatch-endpoint-detail/pingwatch-endpoint-detail?var-group=${__data.fields.group}&var-hostname=${__data.fields.hostname}&var-target=${__data.fields.target}&var-address=${__data.fields.address}&var-family=${__data.fields.family}&from=${__from}&to=${__to}"}]}]}
+        ]
+      },
+      "gridPos": {"h": 11, "w": 24, "x": 0, "y": 39},
+      "id": 11,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "enablePagination": true, "fields": "", "reducer": ["sum"]}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+      "targets": [{"editorMode": "code", "expr": "topk(100, sum_over_time(pingwatch_probes{group=~\"$group\",family=~\"$family\",result=\"missing\"}[$__range]))", "format": "table", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "missing 上位100件",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "result": true}, "indexByName": {"group": 0, "hostname": 1, "target": 2, "address": 3, "family": 4, "Value": 5}, "renameByName": {}}}],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "選択期間中の最大平均RTTが高い順に100件まで表示します。ホスト名をクリックすると詳細画面へ移動します。",
+      "fieldConfig": {
+        "defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "inspect": false}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Value"}, "properties": [{"id": "unit", "value": "s"}, {"id": "custom.cellOptions", "value": {"mode": "gradient", "type": "color-background"}}]},
+          {"matcher": {"id": "byName", "options": "hostname"}, "properties": [{"id": "links", "value": [{"targetBlank": false, "title": "エンドポイント詳細を開く", "url": "/d/pingwatch-endpoint-detail/pingwatch-endpoint-detail?var-group=${__data.fields.group}&var-hostname=${__data.fields.hostname}&var-target=${__data.fields.target}&var-address=${__data.fields.address}&var-family=${__data.fields.family}&from=${__from}&to=${__to}"}]}]}
+        ]
+      },
+      "gridPos": {"h": 11, "w": 24, "x": 0, "y": 50},
+      "id": 12,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "enablePagination": true, "fields": "", "reducer": ["sum"]}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+      "targets": [{"editorMode": "code", "expr": "topk(100, max_over_time(pingwatch_rtt_avg_seconds{group=~\"$group\",family=~\"$family\"}[$__range]))", "format": "table", "instant": true, "legendFormat": "__auto", "range": false, "refId": "A"}],
+      "title": "平均RTT 上位100件",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"group": 0, "hostname": 1, "target": 2, "address": 3, "family": 4, "Value": 5}, "renameByName": {}}}],
+      "type": "table"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "tags": ["pingwatch", "icmp", "overview"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_targets, group)",
+        "includeAll": true,
+        "label": "グループ",
+        "multi": true,
+        "name": "group",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_targets, group)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(pingwatch_initialized{group=~\"$group\"}, family)",
+        "includeAll": true,
+        "label": "ファミリー",
+        "multi": true,
+        "name": "family",
+        "options": [],
+        "query": {"query": "label_values(pingwatch_initialized{group=~\"$group\"}, family)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "PingWatch 全体監視",
+  "uid": "pingwatch-overview",
+  "version": 2
+}

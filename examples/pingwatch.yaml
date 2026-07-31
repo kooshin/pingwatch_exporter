@@ -1,0 +1,102 @@
+# 設定スキーマのバージョン。現在は 1 のみ指定できます。
+version: 1
+
+# メトリクス・ヘルスチェック用 HTTP サーバーの設定です。
+server:
+  # 待ち受けアドレスとポートです。空のホスト名は全インターフェースを表します。
+  listen: ":9427"
+  # HTTP リクエストヘッダーの読み取りタイムアウトです。
+  read_header_timeout: 5s
+  # HTTP レスポンスの書き込みタイムアウトです。
+  write_timeout: 15s
+  # Keep-Alive 接続がアイドル状態になってから切断するまでの時間です。
+  idle_timeout: 60s
+  # 終了時に HTTP サーバーの完了を待つ時間です。0 より大きく 30 秒未満にします。
+  shutdown_timeout: 15s
+  # 同時に処理する /metrics リクエスト数の上限です。
+  max_concurrent_scrapes: 2
+
+# ICMP プローブの共通設定です。
+probe:
+  # 各エンドポイントへの送信間隔です。初期リリースでは 1s 固定です。
+  interval: 1s
+  # Echo Reply を待つ時間です。100ms 以上 30s 以下で指定します。
+  timeout: 2000ms
+  # ICMP ヘッダーを除く Echo データ部のバイト数です。24～1200 を指定します。
+  payload_size: 56
+  # 使用するアドレスファミリーです。ipv4、ipv6、all のいずれかを指定します。
+  address_family: all
+
+# ICMP ソケットの設定です。
+icmp:
+  # ソケット方式です。初期リリースでは datagram 固定です。
+  socket_mode: datagram
+  # IPv6 プローブを有効にするかを指定します。IPv4 は常に有効です。
+  ipv6_enabled: false
+
+# 全グループに適用する送信元の既定値です。グループ単位で上書きできます。
+source:
+  # SO_BINDTODEVICE で固定するインターフェース名です。空文字列なら OS が選択します。
+  interface: ""
+  # IPv4 の送信元アドレスです。空文字列なら OS が選択します。
+  ipv4: ""
+  # IPv6 の送信元アドレスです。空文字列なら OS が選択します。
+  ipv6: ""
+
+# FQDN ターゲットの名前解決設定です。
+dns:
+  # 正常に解決できたターゲットを再解決する間隔です。
+  refresh: 5m
+  # 解決エラーまたは使用可能なアドレスがない場合の再試行間隔です。
+  retry: 30s
+  # 1 回の名前解決のタイムアウトです。retry 以下の正の時間を指定します。
+  timeout: 3s
+  # 最後に成功した解決結果を保持できる期間です。refresh 以上にします。
+  stale: 1h
+  # ターゲットごとの再解決時刻に加えるランダムな揺らぎです。0%～50% を指定します。
+  jitter: 10%
+  # 複数アドレスの扱いです。初期リリースでは all 固定です。
+  multiple: all
+  # 同時に実行する名前解決数の上限です。
+  max_concurrent: 50
+
+# YAML と参照先 CSV の自動再読み込み設定です。
+reload:
+  # ファイル変更を確認する間隔です。
+  interval: 5s
+
+# プローブスケジューラーの設定です。
+scheduler:
+  # 予定時刻からこの時間を超えて遅れたプローブを missing とする上限です。
+  max_send_lag: 100ms
+  # 共有 ICMP ソケットごとの送信キュー容量です。
+  send_queue_size: 1024
+
+# 送信済みプローブと受信応答を照合するトラッカーの設定です。
+tracker:
+  # 受信・期限イベントを受け取る中央キューの容量です。
+  event_queue_size: 16384
+
+# 設定の膨張やラベルカーディナリティを防ぐ安全上限です。
+limits:
+  # 有効な CSV 行数の合計上限です。
+  max_targets: 6000
+  # DNS 展開後の具体的な IP エンドポイント数の合計上限です。
+  max_endpoints: 10000
+  # groups に定義できるグループ数の上限です。
+  max_groups: 100
+  # 各ターゲットファイル（CSV/YAML/JSON）の最大サイズです。整数または KiB/MiB/GiB で指定します。
+  max_target_file_size: 1MiB
+  # CSV と YAML のカスタムラベル値に許可する UTF-8 バイト数の上限です。
+  max_label_value_length: 256
+
+# 監視グループの一覧です。各グループは 1 つのターゲットファイルを参照します。
+groups:
+  # メトリクスの group ラベルになる一意なグループ名です。
+  - name: core-routers
+    # この YAML ファイルからの相対パス、または絶対パスで CSV/YAML/JSON を指定します。
+    targets_file: targets/core-routers.csv
+    # グループ共通のカスタムラベルです。CSV の空でない同名値が優先されます。
+    labels:
+      # environment はカスタムラベルの例で、任意の有効なラベル名を使用できます。
+      environment: production

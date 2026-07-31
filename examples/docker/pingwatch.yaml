@@ -1,0 +1,46 @@
+version: 1
+server:
+  listen: ":9427"
+  read_header_timeout: 5s
+  write_timeout: 15s
+  idle_timeout: 60s
+  shutdown_timeout: 15s
+  max_concurrent_scrapes: 2
+probe:
+  interval: 1s
+  timeout: 2000ms
+  payload_size: 56
+  address_family: ipv4
+icmp:
+  socket_mode: datagram
+  ipv6_enabled: false
+source:
+  interface: ""
+  ipv4: ""
+  ipv6: ""
+dns:
+  refresh: 5m
+  retry: 30s
+  timeout: 3s
+  stale: 1h
+  jitter: 10%
+  multiple: all
+  max_concurrent: 50
+reload:
+  interval: 5s
+scheduler:
+  max_send_lag: 100ms
+  send_queue_size: 1024
+tracker:
+  event_queue_size: 16384
+limits:
+  max_targets: 6000
+  max_endpoints: 10000
+  max_groups: 100
+  max_target_file_size: 1MiB
+  max_label_value_length: 256
+groups:
+  - name: smoke
+    targets_file: targets/smoke.csv
+    labels:
+      environment: docker

@@ -1,0 +1,5 @@
+/.serena/
+/bin/
+/coverage.out
+*.log
+/pingwatch_exporter
