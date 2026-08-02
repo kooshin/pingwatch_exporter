@@ -100,6 +100,10 @@ cleanup() {
     chown -R "$SUDO_UID:$SUDO_GID" "$WORK_DIR" 2>/dev/null || true
   fi
   if [[ -n $WORK_DIR ]]; then
+    if ((status != 0)) && [[ -s ${LOG_FILE:-} ]]; then
+      echo "exporter log (last 200 lines):" >&2
+      tail -n 200 "$LOG_FILE" >&2 || true
+    fi
     echo "results: ${WORK_DIR}"
   fi
   exit "$status"
