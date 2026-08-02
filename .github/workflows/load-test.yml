@@ -23,4 +23,8 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make build
+      # Datagram ICMP sockets are gated by this GID range even though they do
+      # not otherwise require raw sockets. Runner image defaults may change.
+      - name: Allow datagram ICMP sockets
+        run: sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
       - run: sudo ./scripts/local-load-test.sh --duration "${{ inputs.duration || '5m' }}"
