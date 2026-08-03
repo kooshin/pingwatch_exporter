@@ -1,4 +1,5 @@
 name: Scheduled load test
+run-name: Scheduled load test @ ${{ github.sha }} (attempt ${{ github.run_attempt }}, ${{ github.event_name }})
 
 on:
   workflow_dispatch:
