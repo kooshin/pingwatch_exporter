@@ -85,3 +85,77 @@ func TestEmptyRuntimeStillAdvancesWindow(t *testing.T) {
 		t.Fatalf("unexpected empty snapshot: %#v", snapshot)
 	}
 }
+
+func TestFinalizeWaitsForEveryScheduledOpportunity(t *testing.T) {
+	window := time.Date(2026, 7, 26, 12, 0, 0, 0, time.UTC)
+	endpoint := model.Endpoint{
+		ID: "endpoint-1", Generation: 1,
+		Address: netip.MustParseAddr("192.0.2.1"), Family: model.IPv4,
+		ActivatedAt: window.Add(-time.Minute),
+	}
+	aggregator := NewWithSendLag([]model.Endpoint{endpoint}, 100*time.Millisecond, nil)
+	scheduled := model.ProbeResult{
+		Endpoint: endpoint, ProbeID: 1, Outcome: model.Scheduled,
+		ScheduledAt: window.Add(59 * time.Second),
+	}
+	aggregator.Add(scheduled)
+	aggregator.finalize(window.Add(time.Minute + time.Second))
+	if snapshot := aggregator.Snapshot(); snapshot != nil {
+		t.Fatalf("published a window with an unfinished opportunity: %#v", snapshot)
+	}
+
+	scheduled.Outcome = model.Missing
+	aggregator.Add(scheduled)
+	aggregator.finalize(window.Add(time.Minute + time.Second))
+	if snapshot := aggregator.Snapshot(); snapshot == nil || !snapshot.WindowStart.Equal(window) {
+		t.Fatalf("window was not published after completion: %#v", snapshot)
+	}
+}
+
+func TestFinalizationReclaimsRemovedMembersAndProbeBookkeeping(t *testing.T) {
+	window := time.Date(2026, 7, 26, 12, 0, 0, 0, time.UTC)
+	endpoint := model.Endpoint{
+		ID: "endpoint-1", Generation: 1,
+		Address: netip.MustParseAddr("192.0.2.1"), Family: model.IPv4,
+		ActivatedAt: window.Add(-time.Minute),
+	}
+	aggregator := NewWithSendLag([]model.Endpoint{endpoint}, 100*time.Millisecond, nil)
+	result := model.ProbeResult{
+		Endpoint: endpoint, ProbeID: 1, Outcome: model.Success,
+		ScheduledAt: window.Add(time.Second), SentAt: window.Add(time.Second),
+	}
+	aggregator.Add(result)
+	aggregator.ReplaceEndpoints(nil, window.Add(30*time.Second))
+	aggregator.finalize(window.Add(time.Minute + time.Second))
+
+	if len(aggregator.members) != 0 {
+		t.Fatalf("retained %d removed members after their last window", len(aggregator.members))
+	}
+	if len(aggregator.opportunities) != 0 {
+		t.Fatalf("retained %d completed opportunities", len(aggregator.opportunities))
+	}
+	if len(aggregator.buckets) != 0 {
+		t.Fatalf("retained %d finalized buckets", len(aggregator.buckets))
+	}
+}
+
+func TestResultsForPublishedWindowsDoNotRecreateHistory(t *testing.T) {
+	window := time.Date(2026, 7, 26, 12, 0, 0, 0, time.UTC)
+	endpoint := model.Endpoint{
+		ID: "endpoint-1", Generation: 1,
+		Address: netip.MustParseAddr("192.0.2.1"), Family: model.IPv4,
+		ActivatedAt: window.Add(-time.Minute),
+	}
+	aggregator := NewWithSendLag([]model.Endpoint{endpoint}, 100*time.Millisecond, nil)
+	aggregator.finalize(window.Add(time.Minute + time.Second))
+	for id := uint64(1); id <= 100; id++ {
+		aggregator.Add(model.ProbeResult{
+			Endpoint: endpoint, ProbeID: id, Outcome: model.Scheduled,
+			ScheduledAt: window.Add(time.Second),
+		})
+	}
+	if len(aggregator.buckets) != 0 || len(aggregator.opportunities) != 0 {
+		t.Fatalf("old results recreated state: buckets=%d opportunities=%d",
+			len(aggregator.buckets), len(aggregator.opportunities))
+	}
+}

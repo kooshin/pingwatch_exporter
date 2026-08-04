@@ -279,12 +279,14 @@ func (a *Application) tryReload(ctx context.Context, current *config.Runtime, ma
 }
 
 type engineManager struct {
+	lifecycleMu         sync.Mutex
 	mu                  sync.Mutex
 	observer            *metrics.Metrics
 	results             chan<- model.ProbeResult
 	logger              *slog.Logger
 	cancel              context.CancelFunc
 	engine              *probe.Engine
+	done                <-chan struct{}
 	errors              chan error
 	generation          uint64
 	endpointGenerations map[string]uint64
@@ -299,9 +301,11 @@ func newEngineManager(observer *metrics.Metrics, results chan<- model.ProbeResul
 }
 
 func (m *engineManager) Activate(parent context.Context, runtimeConfig *config.Runtime) error {
+	m.lifecycleMu.Lock()
+	defer m.lifecycleMu.Unlock()
+
 	m.mu.Lock()
-	m.generation++
-	generation := m.generation
+	generation := m.generation + 1
 	nextEndpointGenerations := make(map[string]uint64, len(runtimeConfig.Endpoints))
 	for index := range runtimeConfig.Endpoints {
 		id := runtimeConfig.Endpoints[index].ID
@@ -317,14 +321,42 @@ func (m *engineManager) Activate(parent context.Context, runtimeConfig *config.R
 	if err != nil {
 		return err
 	}
+	if err := parent.Err(); err != nil {
+		next.Close()
+		return err
+	}
+
+	m.mu.Lock()
+	oldCancel, oldEngine, oldDone := m.cancel, m.engine, m.done
+	m.cancel, m.engine, m.done = nil, nil, nil
+	m.mu.Unlock()
+	if oldEngine != nil {
+		m.observer.SetReady(false)
+	}
+	if oldCancel != nil {
+		oldCancel()
+	}
+	if oldEngine != nil {
+		oldEngine.Close()
+	}
+	if oldDone != nil {
+		<-oldDone
+	}
+	if err := parent.Err(); err != nil {
+		next.Close()
+		return err
+	}
+
 	next.AttachObserver(m.observer)
 	ctx, cancel := context.WithCancel(parent)
+	done := make(chan struct{})
 	m.mu.Lock()
-	oldCancel, oldEngine := m.cancel, m.engine
-	m.cancel, m.engine = cancel, next
+	m.cancel, m.engine, m.done = cancel, next, done
 	m.endpointGenerations = nextEndpointGenerations
+	m.generation = generation
 	m.mu.Unlock()
 	go func() {
+		defer close(done)
 		if err := next.Run(ctx); err != nil {
 			select {
 			case m.errors <- err:
@@ -332,24 +364,25 @@ func (m *engineManager) Activate(parent context.Context, runtimeConfig *config.R
 			}
 		}
 	}()
-	if oldCancel != nil {
-		oldCancel()
-	}
-	if oldEngine != nil {
-		oldEngine.Close()
-	}
 	next.PublishSockets()
 	return nil
 }
 
 func (m *engineManager) Close() {
+	m.lifecycleMu.Lock()
+	defer m.lifecycleMu.Unlock()
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.cancel != nil {
-		m.cancel()
+	cancel, engine, done := m.cancel, m.engine, m.done
+	m.cancel, m.engine, m.done = nil, nil, nil
+	m.mu.Unlock()
+	if cancel != nil {
+		cancel()
 	}
-	if m.engine != nil {
-		m.engine.Close()
+	if engine != nil {
+		engine.Close()
+	}
+	if done != nil {
+		<-done
 	}
 }
 
