@@ -156,6 +156,9 @@ func (a *Aggregator) Add(result model.ProbeResult) {
 			return
 		}
 		window := result.ScheduledAt.UTC().Truncate(time.Minute)
+		if a.discarded(window) {
+			return
+		}
 		id := endpointKey(result.Endpoint)
 		endpointBucket(a.bucket(window), id).unfinished++
 		a.opportunities[key] = opportunity{endpointID: id, window: window}
@@ -166,13 +169,19 @@ func (a *Aggregator) Add(result model.ProbeResult) {
 	if !exists {
 		// Preserve compatibility for callers that only submit terminal events.
 		window := resultWindow(result)
-		endpointBucket(a.bucket(window), result.Endpoint.ID).unfinished++
-		record = opportunity{endpointID: endpointKey(result.Endpoint), window: window}
+		if a.discarded(window) {
+			a.updateState(result)
+			return
+		}
+		id := endpointKey(result.Endpoint)
+		endpointBucket(a.bucket(window), id).unfinished++
+		record = opportunity{endpointID: id, window: window}
 		a.opportunities[key] = record
 	}
 	if record.done {
 		return
 	}
+	a.updateState(result)
 
 	attributed := resultWindow(result)
 	original := endpointBucket(a.bucket(record.window), record.endpointID)
@@ -190,16 +199,8 @@ func (a *Aggregator) Add(result model.ProbeResult) {
 		case model.Success:
 			target.counts.Success++
 			target.counts.RTTSum += result.RTT
-			id := endpointKey(result.Endpoint)
-			if member, active := a.members[id]; active && member.active {
-				a.state[id] = State{Endpoint: member.endpoint, Initialized: true, Up: true}
-			}
 		case model.Timeout:
 			target.counts.Timeout++
-			id := endpointKey(result.Endpoint)
-			if member, active := a.members[id]; active && member.active {
-				a.state[id] = State{Endpoint: member.endpoint, Initialized: true, Up: false}
-			}
 		case model.Missing:
 			target.counts.Missing++
 		}
@@ -213,6 +214,28 @@ func (a *Aggregator) Add(result model.ProbeResult) {
 	}
 	record.done = true
 	a.opportunities[key] = record
+}
+
+// updateState is intentionally independent of minute publication. Results
+// from a discarded clock-jump window may still be the latest valid endpoint
+// observation.
+func (a *Aggregator) updateState(result model.ProbeResult) {
+	if result.Outcome != model.Success && result.Outcome != model.Timeout {
+		return
+	}
+	id := endpointKey(result.Endpoint)
+	if member, active := a.members[id]; active && member.active {
+		a.state[id] = State{
+			Endpoint: member.endpoint, Initialized: true, Up: result.Outcome == model.Success,
+		}
+	}
+}
+
+func (a *Aggregator) discarded(window time.Time) bool {
+	if !a.lastWindow.IsZero() && !window.After(a.lastWindow) {
+		return true
+	}
+	return !a.skipBefore.IsZero() && window.Before(a.skipBefore)
 }
 
 func (a *Aggregator) ReplaceEndpoints(endpoints []model.Endpoint, now time.Time) {
@@ -267,6 +290,16 @@ func (a *Aggregator) finalize(now time.Time) {
 		if now.Before(bucket.finalizeAt) {
 			break
 		}
+		unfinished := false
+		for _, item := range bucket.endpoints {
+			if item.unfinished != 0 {
+				unfinished = true
+				break
+			}
+		}
+		if unfinished {
+			break
+		}
 		snapshot := Snapshot{WindowStart: window}
 		end := window.Add(time.Minute)
 		for id, member := range a.members {
@@ -289,8 +322,14 @@ func (a *Aggregator) finalize(now time.Time) {
 		a.lastWindow = window
 		delete(a.buckets, window)
 		for key, opportunity := range a.opportunities {
-			if opportunity.done && !opportunity.window.After(window) {
+			if !opportunity.window.After(window) {
 				delete(a.opportunities, key)
+			}
+		}
+		for id, member := range a.members {
+			if !member.active && !member.removed.After(end) {
+				delete(a.members, id)
+				delete(a.state, id)
 			}
 		}
 	}
@@ -326,11 +365,31 @@ func (a *Aggregator) detectClockJump(now time.Time) {
 	a.lastWall, a.lastMonotonic = now, now
 	if delta > time.Second {
 		a.skipBefore = now.UTC().Truncate(time.Minute)
+		a.discardBefore(a.skipBefore)
 	}
 	a.mu.Unlock()
 	if delta > time.Second && a.clockJump != nil {
 		a.clockJump("forward")
 	} else if delta < -time.Second && a.clockJump != nil {
 		a.clockJump("backward")
+	}
+}
+
+func (a *Aggregator) discardBefore(cutoff time.Time) {
+	for window := range a.buckets {
+		if window.Before(cutoff) {
+			delete(a.buckets, window)
+		}
+	}
+	for key, item := range a.opportunities {
+		if item.window.Before(cutoff) {
+			delete(a.opportunities, key)
+		}
+	}
+	for id, member := range a.members {
+		if !member.active && member.removed.Before(cutoff) {
+			delete(a.members, id)
+			delete(a.state, id)
+		}
 	}
 }
